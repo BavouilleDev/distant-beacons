@@ -6,7 +6,8 @@
     "CameraCullDistanceMixin",
     "BeaconBlockEntityDataMixin",
     "BeaconBlockEntityTickMixin",
-    "BeaconBlockEntityRemovalMixin"
+    "BeaconBlockEntityRemovalMixin",
+    "NativeBeaconRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

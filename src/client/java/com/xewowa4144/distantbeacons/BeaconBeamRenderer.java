@@ -14,6 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class BeaconBeamRenderer {
     private static final Map<BeaconKey, BeaconBeamPayload> BEAMS = new ConcurrentHashMap<>();
+    // Only cancel vanilla rendering if the cached substitute was actually submitted this frame.
+    private static final java.util.Set<BeaconKey> SUBMITTED_REAL_BEAMS = ConcurrentHashMap.newKeySet();
     // Use Minecraft's POSITION_COLOR lightning pipeline for the custom beam.
     // Unlike entityCutout/entityTranslucent, this pipeline has no texture or
     // entity-lighting inputs, so Iris cannot apply entity texture/color logic
@@ -35,6 +37,7 @@ public final class BeaconBeamRenderer {
 
     public static void clear() {
         BEAMS.clear();
+        SUBMITTED_REAL_BEAMS.clear();
     }
 
     /** Snapshot view used by the optional Voxy render pass. */
@@ -42,13 +45,7 @@ public final class BeaconBeamRenderer {
         return BEAMS.values();
     }
 
-    /**
-     * Remote/custom beams are only needed outside the player's normal render
-     * distance. Inside that range, Minecraft's real beacon block entity is
-     * responsible for rendering the beam. Avoiding our remote submission here
-     * also prevents Iris shader conflicts caused by drawing a second beacon over
-     * the real one.
-     */
+    /** Distinguish loaded native terrain from the Voxy LOD terrain. Loaded chunks do not guarantee that vanilla has calculated the beam. */
     public static boolean isWithinPlayerRenderDistance(BeaconBeamPayload beam, double cameraX, double cameraZ) {
         Minecraft minecraft = Minecraft.getInstance();
         int renderDistanceChunks = minecraft.options.getEffectiveRenderDistance();
@@ -59,7 +56,14 @@ public final class BeaconBeamRenderer {
         return minecraft.level != null && minecraft.level.hasChunk(beam.x() >> 4, beam.z() >> 4) && dx * dx + dz * dz <= renderDistanceBlocks * renderDistanceBlocks;
     }
 
+    public static boolean wasSubmitted(net.minecraft.core.BlockPos pos) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (pos == null || minecraft.level == null) return false;
+        return SUBMITTED_REAL_BEAMS.contains(new BeaconKey(minecraft.level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
     public static void render(WorldRenderContext context) {
+        SUBMITTED_REAL_BEAMS.clear();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || BEAMS.isEmpty()) {
             return;
@@ -74,7 +78,7 @@ public final class BeaconBeamRenderer {
 
         for (BeaconBeamPayload beam : BEAMS.values()) {
             boolean nearby = isWithinPlayerRenderDistance(beam, cameraPos.x, cameraPos.z);
-            if (beam.realBeam() && nearby && minecraft.level.getBlockEntity(new net.minecraft.core.BlockPos(beam.x(), beam.y(), beam.z())) instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) continue;
+            // A loaded block entity is not proof that its vanilla beam is computed: the chunk may be outside simulation distance. Render the cached beam regardless.
             if (!beam.active() || !beam.dimension().equals(currentDimension)) {
                 continue;
             }
@@ -96,7 +100,7 @@ public final class BeaconBeamRenderer {
             double dx = beam.x() + 0.5D - cameraPos.x;
             double dz = beam.z() + 0.5D - cameraPos.z;
             double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
-            float distantWidthScale = nearby ? 1.0F : Math.max(1.0F, Math.min(
+            float distantWidthScale = Math.max(1.0F, Math.min(
                 DistantBeaconsConfig.widthMax,
                 (float) horizontalDistance / DistantBeaconsConfig.widthDivisor
             ));
@@ -122,6 +126,9 @@ public final class BeaconBeamRenderer {
                 );
             }
             poseStack.popPose();
+            if (beam.realBeam() && nearby) {
+                SUBMITTED_REAL_BEAMS.add(new BeaconKey(beam.dimension(), beam.x(), beam.y(), beam.z()));
+            }
         }
     }
 

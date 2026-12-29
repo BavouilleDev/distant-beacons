@@ -615,10 +615,9 @@ public final class ClientBeaconStorage {
 
     /** Called after vanilla applies beacon block-entity NBT, including multiplayer update packets. */
     public static void discoverBeaconData(BeaconBlockEntity beacon) {
+        if (beacon == null || beacon.getLevel() == null || beacon.getLevel() != Minecraft.getInstance().level) return;
         ensureConnected();
-        if (beacon == null || beacon.getLevel() != Minecraft.getInstance().level || !needsLocalDiscovery(beacon)) {
-            return;
-        }
+        if (!needsLocalDiscovery(beacon)) return;
         rememberBeacon(beacon);
     }
 
