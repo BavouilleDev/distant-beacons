@@ -20,9 +20,6 @@ import static org.lwjgl.opengl.GL11C.GL_DEPTH_TEST;
 import static org.lwjgl.opengl.GL11C.GL_DEPTH_WRITEMASK;
 import static org.lwjgl.opengl.GL11C.GL_FLOAT;
 import static org.lwjgl.opengl.GL11C.GL_TRIANGLES;
-import static org.lwjgl.opengl.GL11C.GL_ONE_MINUS_SRC_ALPHA;
-import static org.lwjgl.opengl.GL11C.GL_SRC_ALPHA;
-import static org.lwjgl.opengl.GL11C.glBlendFunc;
 import static org.lwjgl.opengl.GL11C.glDepthFunc;
 import static org.lwjgl.opengl.GL11C.glDepthMask;
 import static org.lwjgl.opengl.GL11C.glDisable;
@@ -65,56 +62,48 @@ public final class VoxyBeaconRenderer {
             return;
         }
 
-        ensureGpuObjects();
-        upload(viewport, beams);
-        if (vertexCount == 0) {
-            return;
-        }
-
+        // Voxy has already set the blend mode for this translucent pass. In
+        // particular Iris may use indexed blend modes. Do not call indexed GL
+        // blend functions: some Minecraft/LWJGL contexts expose no entry point
+        // for glBlendFuncSeparatei, which aborts the JVM instead of throwing.
         boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
         int depthFunc = glGetInteger(GL_DEPTH_FUNC);
         boolean cull = glIsEnabled(GL_CULL_FACE);
         boolean blend = glIsEnabled(GL_BLEND);
         boolean depth = glIsEnabled(GL_DEPTH_TEST);
-
         int oldProgram = glGetInteger(org.lwjgl.opengl.GL20C.GL_CURRENT_PROGRAM);
         int oldVao = glGetInteger(org.lwjgl.opengl.GL30C.GL_VERTEX_ARRAY_BINDING);
-        int srcRgb = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_SRC_RGB, 0);
-        int dstRgb = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_DST_RGB, 0);
-        int srcAlpha = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_SRC_ALPHA, 0);
-        int dstAlpha = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_DST_ALPHA, 0);
-        boolean blend0 = org.lwjgl.opengl.GL30C.glIsEnabledi(GL_BLEND, 0);
         try {
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(closerEqualDepthCompare);
-        org.lwjgl.opengl.GL30C.glEnablei(GL_BLEND, 0);
-        glDisable(GL_CULL_FACE);
-        glDepthMask(true);
-        org.lwjgl.opengl.GL40C.glBlendFuncSeparatei(0, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            ensureGpuObjects();
+            upload(viewport, beams);
+            if (vertexCount == 0) return;
 
-        Shader shader = SHADER.get();
-        shader.bind();
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            var matrix = stack.mallocFloat(16);
-            new Matrix4f(viewport.MVP)
-                .translate(-viewport.innerTranslation.x, -viewport.innerTranslation.y, -viewport.innerTranslation.z)
-                .get(matrix);
-            glUniformMatrix4fv(0, false, matrix);
-        }
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(closerEqualDepthCompare);
+            glDisable(GL_CULL_FACE);
+            glDepthMask(true);
 
-        vao.bind();
-        glDrawArrays(GL_TRIANGLES, 0, vertexCount);
-
+            Shader shader = SHADER.get();
+            shader.bind();
+            // If the current shader pass doesn't blend, keep the solid beam
+            // and skip the translucent halo rather than override Iris state.
+            org.lwjgl.opengl.GL20C.glUniform1i(1, blend ? 1 : 0);
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                var matrix = stack.mallocFloat(16);
+                new Matrix4f(viewport.MVP)
+                    .translate(-viewport.innerTranslation.x, -viewport.innerTranslation.y, -viewport.innerTranslation.z)
+                    .get(matrix);
+                glUniformMatrix4fv(0, false, matrix);
+            }
+            vao.bind();
+            glDrawArrays(GL_TRIANGLES, 0, vertexCount);
         } finally {
-        org.lwjgl.opengl.GL20C.glUseProgram(oldProgram);
-        org.lwjgl.opengl.GL30C.glBindVertexArray(oldVao);
-        org.lwjgl.opengl.GL40C.glBlendFuncSeparatei(0, srcRgb, dstRgb, srcAlpha, dstAlpha);
-        if (!blend0) org.lwjgl.opengl.GL30C.glDisablei(GL_BLEND, 0);
-        glDepthMask(depthMask);
-        glDepthFunc(depthFunc);
-        if (!depth) glDisable(GL_DEPTH_TEST);
-
-        if (cull) glEnable(GL_CULL_FACE);
+            org.lwjgl.opengl.GL20C.glUseProgram(oldProgram);
+            org.lwjgl.opengl.GL30C.glBindVertexArray(oldVao);
+            glDepthMask(depthMask);
+            glDepthFunc(depthFunc);
+            if (!depth) glDisable(GL_DEPTH_TEST);
+            if (cull) glEnable(GL_CULL_FACE);
         }
     }
 
@@ -136,7 +125,9 @@ public final class VoxyBeaconRenderer {
                     #version 460 core
                     layout(location = 0) in vec4 colour;
                     layout(location = 0) out vec4 outColour;
+                    layout(location = 1) uniform int allowHalo;
                     void main() {
+                        if (allowHalo == 0 && colour.a < 0.99) discard;
                         outColour = colour;
                     }
                     """)

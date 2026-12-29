@@ -1,5 +1,7 @@
 > **Minecraft 1.21.11 backport (experimental)**
 >
+> Backport 2: removed indexed OpenGL blend calls that caused a native JVM abort in Voxy + Iris. The existing translucent pass blend state is now preserved; when blending is disabled, only the solid beam renders.
+>
 > This branch ports upstream Distant Beacons 1.2 by xewowa4144 to Minecraft 1.21.11, Fabric API 0.141.6+, Java 21, Mod Menu 17 and Voxy 0.2.16-beta. It preserves the upstream GPL-3.0 license, persistent per-world/server cache, real beam colours, fake beams and beacon manager. The Voxy-specific rendering hook targets the 0.2.16 MDIC translucent pass, including deferred translucency, rather than the 26.3 pipeline. No Voxy binaries or code are bundled.
 >
 > Install the remapped JAR in the Fabric mods folder. On a server without the mod, you must first load/visit a beacon while this addon is installed so it can remember the real beam. This does not discover arbitrary beacons in unexplored chunks or the pre-existing Voxy terrain cache. Server-side installation is optional. Build verified; in-game rendering and shader pack compatibility still need playtesting. The upstream distances listed below are not guarantees for this backport.
