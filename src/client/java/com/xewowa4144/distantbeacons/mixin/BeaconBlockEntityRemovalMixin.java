@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(Level.class)
 public abstract class BeaconBlockEntityRemovalMixin {
-    @Inject(method = "setBlock", at = @At("HEAD"))
+    @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("HEAD"))
     private void distantbeacons$beforeBlockReplacement(
         BlockPos pos,
         BlockState newState,

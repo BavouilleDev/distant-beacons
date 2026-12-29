@@ -1,6 +1,6 @@
 package com.xewowa4144.distantbeacons;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -41,9 +41,9 @@ public final class BeaconColorPickerScreen extends Screen {
         int buttonsY = top + BUTTONS;
         addRenderableWidget(Button.builder(Component.literal("Apply"), button -> {
             callback.accept(selectedColor);
-            minecraft.gui.setScreen(parent);
+            minecraft.setScreen(parent);
         }).bounds(center + 5, buttonsY, 90, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), button -> minecraft.gui.setScreen(parent))
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), button -> minecraft.setScreen(parent))
                 .bounds(center - 95, buttonsY, 90, 20).build());
     }
 
@@ -95,22 +95,22 @@ public final class BeaconColorPickerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         int center = width / 2;
         int top = blockTop();
-        graphics.centeredText(font, title, center, top, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, title, center, top, 0xFFFFFFFF);
 
         int previewX = center - 76;
         int previewY = top + PREVIEW;
         graphics.fill(previewX, previewY, previewX + 152, previewY + 24, 0xFF202020);
         graphics.fill(previewX + 2, previewY + 2, previewX + 150, previewY + 22, 0xFF000000 | selectedColor);
-        graphics.centeredText(font, Component.literal(String.format("#%06X", selectedColor)), center, top + HEX, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("Adjust the red, green and blue channels"), center, top + HINT, 0xFFAAAAAA);
+        graphics.drawCenteredString(font, Component.literal(String.format("#%06X", selectedColor)), center, top + HEX, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, Component.literal("Adjust the red, green and blue channels"), center, top + HINT, 0xFFAAAAAA);
     }
 
     @Override
     public void onClose() {
-        if (minecraft != null) minecraft.gui.setScreen(parent);
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 }

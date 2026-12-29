@@ -1,7 +1,7 @@
 /** In-game Mod Menu screen for editing the renderer's existing numeric settings. */
 package com.xewowa4144.distantbeacons;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -60,7 +60,7 @@ public final class DistantBeaconsConfigScreen extends Screen {
 
         int managerY = startY + rowGap * 4 + 24;
         int managerWidth = Math.min(210, width - 30);
-        addRenderableWidget(Button.builder(Component.literal("Beacon Manager"), button -> minecraft.gui.setScreen(new BeaconManagerScreen(this)))
+        addRenderableWidget(Button.builder(Component.literal("Beacon Manager"), button -> minecraft.setScreen(new BeaconManagerScreen(this)))
             .bounds(centerX - managerWidth / 2, managerY, managerWidth, 20).build());
 
         int buttonY = managerY + 26;
@@ -96,9 +96,9 @@ public final class DistantBeaconsConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, 18, 0xFFFFFFFF);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(font, title, width / 2, 18, 0xFFFFFFFF);
 
         // The two help lines show whenever there is room above the first slider, which is
         // also the case at GUI scale 4, as long as each line fits the window width.
@@ -107,10 +107,10 @@ public final class DistantBeaconsConfigScreen extends Screen {
             Component first = Component.literal("Lower divisor = thicker sooner • Higher maximum = thicker at extreme distance");
             Component second = Component.literal("Cull distance = visibility range • Height = above • Depth = below");
             if (font.width(first) + 8 <= width) {
-                graphics.centeredText(font, first, width / 2, 30, 0xFFAAAAAA);
+                graphics.drawCenteredString(font, first, width / 2, 30, 0xFFAAAAAA);
             }
             if (font.width(second) + 8 <= width) {
-                graphics.centeredText(font, second, width / 2, 41, 0xFFAAAAAA);
+                graphics.drawCenteredString(font, second, width / 2, 41, 0xFFAAAAAA);
             }
         }
     }
@@ -118,7 +118,7 @@ public final class DistantBeaconsConfigScreen extends Screen {
     @Override
     public void onClose() {
         if (minecraft != null) {
-            minecraft.gui.setScreen(parent);
+            minecraft.setScreen(parent);
         }
     }
 

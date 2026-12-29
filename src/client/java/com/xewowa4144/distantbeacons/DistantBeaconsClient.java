@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
 public final class DistantBeaconsClient implements ClientModInitializer {
     private int verifyTicks;
@@ -49,6 +49,6 @@ public final class DistantBeaconsClient implements ClientModInitializer {
             }
         });
 
-        LevelRenderEvents.COLLECT_SUBMITS.register(BeaconBeamRenderer::render);
+        WorldRenderEvents.BEFORE_ENTITIES.register(BeaconBeamRenderer::render);
     }
 }

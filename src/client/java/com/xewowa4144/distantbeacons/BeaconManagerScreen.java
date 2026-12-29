@@ -1,7 +1,7 @@
 package com.xewowa4144.distantbeacons;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -694,7 +694,7 @@ public final class BeaconManagerScreen extends Screen {
 
     private void openName(BeaconBeamPayload entry) {
         saveFormValues();
-        minecraft.gui.setScreen(new BeaconNameScreen(
+        minecraft.setScreen(new BeaconNameScreen(
             this,
             ClientBeaconStorage.nameOf(entry),
             name -> ClientBeaconStorage.setName(entry, name)
@@ -705,7 +705,7 @@ public final class BeaconManagerScreen extends Screen {
         saveFormValues();
 
         BeaconBeamPayload latest = ClientBeaconStorage.current(entry);
-        minecraft.gui.setScreen(new BeaconCoordinatesScreen(
+        minecraft.setScreen(new BeaconCoordinatesScreen(
             this,
             latest.x(), latest.y(), latest.z(),
             (x, y, z) -> ClientBeaconStorage.moveManual(entry, x, y, z)
@@ -721,7 +721,7 @@ public final class BeaconManagerScreen extends Screen {
 
         saveFormValues();
 
-        minecraft.gui.setScreen(new BeaconColorPickerScreen(
+        minecraft.setScreen(new BeaconColorPickerScreen(
             this,
             current,
             color -> {
@@ -769,7 +769,7 @@ public final class BeaconManagerScreen extends Screen {
         }
     }
 
-    private void drawMagnifier(GuiGraphicsExtractor g, int ix, int iy) {
+    private void drawMagnifier(GuiGraphics g, int ix, int iy) {
         int iconColor = 0xFFFFFFFF;
         int cutout = 0xFF555555;
 
@@ -796,18 +796,18 @@ public final class BeaconManagerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-        GuiGraphicsExtractor g,
+    public void render(
+        GuiGraphics g,
         int mx,
         int my,
         float pt
     ) {
-        super.extractRenderState(g, mx, my, pt);
+        super.render(g, mx, my, pt);
 
-        g.centeredText(font, title, width / 2, titleY, 0xFFFFFFFF);
+        g.drawCenteredString(font, title, width / 2, titleY, 0xFFFFFFFF);
 
         if (showSubtitle) {
-            g.centeredText(
+            g.drawCenteredString(
                 font,
                 Component.literal(
                     "Fake beacon colors are editable; real beacon colors are display-only"
@@ -919,7 +919,7 @@ public final class BeaconManagerScreen extends Screen {
     @Override
     public void onClose() {
         if (minecraft != null) {
-            minecraft.gui.setScreen(parent);
+            minecraft.setScreen(parent);
         }
     }
 }

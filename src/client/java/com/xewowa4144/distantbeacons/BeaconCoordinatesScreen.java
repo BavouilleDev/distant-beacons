@@ -1,6 +1,6 @@
 package com.xewowa4144.distantbeacons;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -79,23 +79,23 @@ public final class BeaconCoordinatesScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         int center = width / 2;
         int top = Math.max(50, height / 2 - 55);
 
-        graphics.centeredText(font, title, center, top - 30, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("X"), center - 62, top + 6, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("Y"), center - 62, top + 34, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("Z"), center - 62, top + 62, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, title, center, top - 30, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, Component.literal("X"), center - 62, top + 6, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, Component.literal("Y"), center - 62, top + 34, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, Component.literal("Z"), center - 62, top + 62, 0xFFFFFFFF);
 
         if (error != null) {
-            graphics.centeredText(font, error, center, top + 84, 0xFFFF5555);
+            graphics.drawCenteredString(font, error, center, top + 84, 0xFFFF5555);
         }
     }
 
     @Override
     public void onClose() {
-        if (minecraft != null) minecraft.gui.setScreen(parent);
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 }

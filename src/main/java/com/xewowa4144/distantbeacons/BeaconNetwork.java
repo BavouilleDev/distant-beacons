@@ -11,19 +11,19 @@ public final class BeaconNetwork {
 
     // Register the custom payload codec on the common/server side.
     public static void initCommon() {
-        PayloadTypeRegistry.clientboundPlay().register(
+        PayloadTypeRegistry.playS2C().register(
             BeaconBeamPayload.TYPE,
             BeaconBeamPayload.CODEC
         );
-        PayloadTypeRegistry.clientboundPlay().register(
+        PayloadTypeRegistry.playS2C().register(
             BeaconRemovedPayload.TYPE,
             BeaconRemovedPayload.CODEC
         );
-        PayloadTypeRegistry.clientboundPlay().register(
+        PayloadTypeRegistry.playS2C().register(
             BeaconRegistryPayload.TYPE,
             BeaconRegistryPayload.CODEC
         );
-        PayloadTypeRegistry.serverboundPlay().register(
+        PayloadTypeRegistry.playC2S().register(
             BeaconCapabilityPayload.TYPE,
             BeaconCapabilityPayload.CODEC
         );

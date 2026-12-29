@@ -3,7 +3,7 @@ package com.xewowa4144.distantbeacons;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
@@ -56,10 +56,10 @@ public final class BeaconBeamRenderer {
 
         double dx = beam.x() + 0.5D - cameraX;
         double dz = beam.z() + 0.5D - cameraZ;
-        return dx * dx + dz * dz <= renderDistanceBlocks * renderDistanceBlocks;
+        return minecraft.level != null && minecraft.level.hasChunk(beam.x() >> 4, beam.z() >> 4) && dx * dx + dz * dz <= renderDistanceBlocks * renderDistanceBlocks;
     }
 
-    public static void render(LevelRenderContext context) {
+    public static void render(WorldRenderContext context) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || BEAMS.isEmpty()) {
             return;
@@ -69,11 +69,12 @@ public final class BeaconBeamRenderer {
         boolean shadersActive = ShaderDetector.isShaderPackInUse();
 
         String currentDimension = minecraft.level.dimension().identifier().toString();
-        var cameraPos = context.gameRenderer().mainCamera().position();
-        PoseStack poseStack = context.poseStack();
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        PoseStack poseStack = context.matrices();
 
         for (BeaconBeamPayload beam : BEAMS.values()) {
             boolean nearby = isWithinPlayerRenderDistance(beam, cameraPos.x, cameraPos.z);
+            if (beam.realBeam() && nearby && minecraft.level.getBlockEntity(new net.minecraft.core.BlockPos(beam.x(), beam.y(), beam.z())) instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) continue;
             if (!beam.active() || !beam.dimension().equals(currentDimension)) {
                 continue;
             }
@@ -88,7 +89,7 @@ public final class BeaconBeamRenderer {
 
             // With Voxy + shaders, Voxy's own pass renders distant beams. Keep the
             // nearby path here: fake beams still need a client-side fallback.
-            if (!nearby && voxyRenderingActive && shadersActive) {
+            if (!nearby && voxyRenderingActive) {
                 continue;
             }
 
@@ -114,7 +115,7 @@ public final class BeaconBeamRenderer {
                 // remains the distant fallback for shader-rendered beams.
                 poseStack.translate(beam.x() + 0.5D - cameraPos.x,
                     beam.y() - cameraPos.y, beam.z() + 0.5D - cameraPos.z);
-                context.submitNodeCollector().submitCustomGeometry(
+                context.commandQueue().submitCustomGeometry(
                     poseStack,
                     RenderTypes.lightning(),
                     (pose, consumer) -> renderFakeBeam(pose, consumer, beam, solidRadius, glowRadius)
@@ -124,7 +125,7 @@ public final class BeaconBeamRenderer {
         }
     }
 
-    private static void submitVanillaBeam(LevelRenderContext context, PoseStack poseStack,
+    private static void submitVanillaBeam(WorldRenderContext context, PoseStack poseStack,
                                           BeaconBeamPayload beam, long gameTime,
                                           float solidRadius, float glowRadius) {
         int beamStart = 0;
@@ -135,7 +136,7 @@ public final class BeaconBeamRenderer {
                 : Math.max(1, section.height());
             BeaconRenderer.submitBeaconBeam(
                 poseStack,
-                context.submitNodeCollector(),
+                context.commandQueue(),
                 BeaconRenderer.BEAM_LOCATION,
                 1.0F,
                 (float) gameTime,
@@ -155,7 +156,7 @@ public final class BeaconBeamRenderer {
             poseStack.translate(0.0D, -depth, 0.0D);
             BeaconRenderer.submitBeaconBeam(
                 poseStack,
-                context.submitNodeCollector(),
+                context.commandQueue(),
                 BeaconRenderer.BEAM_LOCATION,
                 1.0F,
                 (float) gameTime,

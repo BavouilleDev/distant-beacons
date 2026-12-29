@@ -38,7 +38,7 @@ public final class BeaconSavedData extends SavedData {
 
     // Stored under the world data directory and automatically serialized by Minecraft's SavedData system.
     public static final SavedDataType<BeaconSavedData> TYPE = new SavedDataType<>(
-        Identifier.fromNamespaceAndPath(DistantBeaconsMod.MOD_ID, "beacons"),
+        "distantbeacons_beacons",
         BeaconSavedData::new,
         CODEC,
         null

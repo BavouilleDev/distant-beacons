@@ -58,11 +58,7 @@ public final class VoxyBeaconRenderer {
     private VoxyBeaconRenderer() {}
 
     public static void render(Viewport<?> viewport, int closerEqualDepthCompare) {
-        // This renderer exists specifically as the shader+Voxy fallback. When shaders
-        // are disabled, BeaconBeamRenderer uses the normal vanilla beacon renderer.
-        if (!ShaderDetector.isShaderPackInUse()) {
-            return;
-        }
+        if (me.cortex.voxy.client.core.util.IrisUtil.irisShadowActive() || net.minecraft.client.Minecraft.getInstance().level == null) return;
 
         Collection<BeaconBeamPayload> beams = BeaconBeamRenderer.snapshot();
         if (beams.isEmpty()) {
@@ -81,12 +77,20 @@ public final class VoxyBeaconRenderer {
         boolean blend = glIsEnabled(GL_BLEND);
         boolean depth = glIsEnabled(GL_DEPTH_TEST);
 
+        int oldProgram = glGetInteger(org.lwjgl.opengl.GL20C.GL_CURRENT_PROGRAM);
+        int oldVao = glGetInteger(org.lwjgl.opengl.GL30C.GL_VERTEX_ARRAY_BINDING);
+        int srcRgb = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_SRC_RGB, 0);
+        int dstRgb = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_DST_RGB, 0);
+        int srcAlpha = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_SRC_ALPHA, 0);
+        int dstAlpha = org.lwjgl.opengl.GL30C.glGetIntegeri(org.lwjgl.opengl.GL14C.GL_BLEND_DST_ALPHA, 0);
+        boolean blend0 = org.lwjgl.opengl.GL30C.glIsEnabledi(GL_BLEND, 0);
+        try {
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(closerEqualDepthCompare);
-        glEnable(GL_BLEND);
+        org.lwjgl.opengl.GL30C.glEnablei(GL_BLEND, 0);
         glDisable(GL_CULL_FACE);
         glDepthMask(true);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        org.lwjgl.opengl.GL40C.glBlendFuncSeparatei(0, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         Shader shader = SHADER.get();
         shader.bind();
@@ -101,11 +105,17 @@ public final class VoxyBeaconRenderer {
         vao.bind();
         glDrawArrays(GL_TRIANGLES, 0, vertexCount);
 
+        } finally {
+        org.lwjgl.opengl.GL20C.glUseProgram(oldProgram);
+        org.lwjgl.opengl.GL30C.glBindVertexArray(oldVao);
+        org.lwjgl.opengl.GL40C.glBlendFuncSeparatei(0, srcRgb, dstRgb, srcAlpha, dstAlpha);
+        if (!blend0) org.lwjgl.opengl.GL30C.glDisablei(GL_BLEND, 0);
         glDepthMask(depthMask);
         glDepthFunc(depthFunc);
         if (!depth) glDisable(GL_DEPTH_TEST);
-        if (!blend) glDisable(GL_BLEND);
+
         if (cull) glEnable(GL_CULL_FACE);
+        }
     }
 
     private static void ensureGpuObjects() {

@@ -1,9 +1,10 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
 group = project.maven_group
 version = project.mod_version
+base { archivesName = project.archives_base_name }
 
 repositories {
     maven {
@@ -36,13 +37,14 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Optional Mod Menu dependency: compile-time only, never bundled.
-    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     // Optional Voxy API/classes for the shader-specific render pass. Never bundled.
-    compileOnly "maven.modrinth:fxxUqruK:iIrM8ZKQ"
+    if (findProperty("voxy_jar")) { modCompileOnly files(findProperty("voxy_jar")) } else { modCompileOnly "maven.modrinth:fxxUqruK:H3w2nVdU" }
 }
 
 def modVersion = project.version
@@ -64,17 +66,18 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = 21
     options.compilerArgs.add("-Xlint:deprecation")
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
     withSourcesJar()
 }
 
 jar {
     archiveBaseName = project.archives_base_name
     archiveVersion = ""
+    from('LICENSE')
 }

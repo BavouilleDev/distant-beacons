@@ -51,7 +51,7 @@ public final class DistantBeaconsScanManager {
         lastPlayerDimensions.clear();
         glassStates.clear();
 
-        savedData = server.getDataStorage().computeIfAbsent(BeaconSavedData.TYPE);
+        savedData = server.overworld().getDataStorage().computeIfAbsent(BeaconSavedData.TYPE);
         loadSavedRegistry();
 
         if (!eventsRegistered) {

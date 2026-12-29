@@ -1,38 +1,22 @@
-/** Extends the camera frustum's far culling plane so extreme-distance beams are not discarded. */
 package com.xewowa4144.distantbeacons.mixin;
 
+import com.xewowa4144.distantbeacons.DistantBeaconsConfig;
+import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
-
-import com.xewowa4144.distantbeacons.DistantBeaconsConfig;
-
-/**
- * Extends Minecraft's camera culling depth so very distant custom geometry
- * (such as Distant Beacons's remote beams) is not rejected by the camera's
- * culling frustum around the normal render-distance-derived depth.
- *
- * This deliberately changes the culling frustum only. It does not alter the
- * player's configured render distance or load any additional chunks.
- */
-@Mixin(Camera.class)
+/** Extend only the culling projection, not the actual vanilla view distance. */
+@Mixin(GameRenderer.class)
 public abstract class CameraCullDistanceMixin {
-    @Shadow
-    private float depthFar;
-
-    @Inject(
-        method = "update",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/Camera;createProjectionMatrixForCulling()Lorg/joml/Matrix4f;"
-        )
-    )
-    private void distantbeacons$extendCullDistance(DeltaTracker deltaTracker, CallbackInfo ci) {
-        depthFar = Math.max(depthFar, DistantBeaconsConfig.cullDistance);
+    @Inject(method = "getProjectionMatrixForCulling", at = @At("RETURN"))
+    private void distantbeacons$extendCullDistance(float fov, CallbackInfoReturnable<Matrix4f> cir) {
+        Matrix4f projection = cir.getReturnValue();
+        float near = GameRenderer.PROJECTION_Z_NEAR;
+        float far = Math.max(((GameRenderer)(Object)this).getDepthFar(), DistantBeaconsConfig.cullDistance);
+        projection.m22(-(far + near) / (far - near));
+        projection.m32(-(2.0f * far * near) / (far - near));
     }
 }
